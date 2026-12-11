@@ -80,6 +80,18 @@ class RagTests(unittest.TestCase):
         self.assertGreater(next(h for h in hits if h.name == "keyword").keyword_overlap, 0)
 
     @patch("rag.embed", side_effect=fake_embed)
+    def test_keyword_search_does_not_embed_or_return_nonmatches(self, embedding):
+        rag.index_document(self.db, "first", "apple fruit")
+        rag.index_document(self.db, "second", "needle")
+        embedding.reset_mock()
+        hits = rag.search(self.db, "needle", strategy="keyword")
+        self.assertEqual([hit.name for hit in hits], ["second"])
+        embedding.assert_not_called()
+        self.assertEqual(rag.search(self.db, "missing", strategy="keyword"), [])
+        with self.assertRaisesRegex(ValueError, "檢索方式"):
+            rag.search(self.db, "needle", strategy="invalid")
+
+    @patch("rag.embed", side_effect=fake_embed)
     def test_selected_document_limits_search_and_source_updates(self, embedding):
         rag.index_document(self.db, "first", "apple fruit", source_url="https://github.com/x/y/blob/old/README.md")
         rag.index_document(self.db, "second", "apple other")

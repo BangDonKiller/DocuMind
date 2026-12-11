@@ -273,12 +273,14 @@ def cosine(a: list[float], b: list[float]) -> float:
 
 def search(
     db: sqlite3.Connection, question: str, model: str = EMBED_MODEL, limit: int = 4,
-    *, document: str | list[str] | None = None,
+    *, document: str | list[str] | None = None, strategy: str = "hybrid",
 ) -> list[Hit]:
     if not question.strip():
         raise ValueError("問題不可為空。")
     if len(question) > 2000:
         raise ValueError("問題不可超過 2000 個字元。")
+    if strategy not in ("hybrid", "semantic", "keyword"):
+        raise ValueError("不支援的檢索方式。")
     sql = (
         "SELECT c.document, c.text, c.start_line, c.end_line, c.embedding, d.model, c.page "
         "FROM chunks c JOIN documents d ON c.document = d.name"
@@ -297,13 +299,13 @@ def search(
         return []
     if any(row[5] != model for row in rows):
         raise ValueError("查詢模型與索引模型不同，請重新建立索引。")
-    query = embed([question], model)[0]
+    query = embed([question], model)[0] if strategy != "keyword" else None
     query_tokens = set(tokens(question))
     counts = [Counter(tokens(row[1])) for row in rows]
     lengths = [sum(count.values()) for count in counts]
     avg_length = sum(lengths) / len(lengths) or 1
     df = Counter(term for count in counts for term in count)
-    semantic = [cosine(query, json.loads(row[4])) for row in rows]
+    semantic = [cosine(query, json.loads(row[4])) for row in rows] if query is not None else [0.0] * len(rows)
     lexical = []
     overlaps = []
     for count, length in zip(counts, lengths):
@@ -319,10 +321,15 @@ def search(
     semantic_order = sorted(range(len(rows)), key=lambda i: semantic[i], reverse=True)
     lexical_order = sorted((i for i in range(len(rows)) if lexical[i] > 0), key=lambda i: lexical[i], reverse=True)
     scores = [0.0] * len(rows)
-    for order in (semantic_order, lexical_order):
+    orders = {
+        "hybrid": (semantic_order, lexical_order),
+        "semantic": (semantic_order,),
+        "keyword": (lexical_order,),
+    }
+    for order in orders[strategy]:
         for rank, i in enumerate(order, 1):
             scores[i] += 1 / (60 + rank)
-    ranked = sorted(range(len(rows)), key=lambda i: scores[i], reverse=True)
+    ranked = sorted((i for i in range(len(rows)) if scores[i] > 0), key=lambda i: scores[i], reverse=True)
     return [
         Hit(rows[i][0], rows[i][1], rows[i][2], rows[i][3], semantic[i], overlaps[i], scores[i], rows[i][6])
         for i in ranked[:limit]

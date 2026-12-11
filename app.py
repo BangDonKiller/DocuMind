@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import agent
 import github_readme
 import rag
 
@@ -153,15 +154,18 @@ with closing(rag.connect()) as db:
     with st.container(border=True):
         st.markdown('<div class="section-label">02 / QUESTIONS</div>', unsafe_allow_html=True)
         st.subheader("文件問答")
-        st.caption("可選取一份或多份文件提問，回答會附上引用片段。移除選項不會刪除文件。")
+        st.caption("快速檢索並回答；下方 Agent 則可多步搜尋、推論和產生報告。兩者共用此處的文件範圍。")
+        all_documents = st.checkbox("搜尋所有已匯入文件", disabled=not names)
         if names:
-            question_documents = st.multiselect(
+            selected_documents = st.multiselect(
                 "選擇問答文件", names,
                 default=[selected] if "question_documents" not in st.session_state and selected else None,
-                key="question_documents",
+                key="question_documents", disabled=all_documents,
             )
+            question_documents = names if all_documents else selected_documents
         else:
             question_documents = []
+        st.caption("選取恰好兩份文件時，「第一篇／第二篇」依選取順序解讀；全選時依名稱排序。超過兩份時請用名稱或主題指明。移除選項不會刪除文件。")
         question = st.text_input("想了解什麼？", placeholder="例如：如何安裝與使用這個專案？")
         if st.button("查詢", disabled=not question_documents):
             try:
@@ -184,3 +188,35 @@ with closing(rag.connect()) as db:
                         st.text(hit.text)
             except (ValueError, RuntimeError) as exc:
                 st.error(str(exc))
+
+    with st.container(border=True):
+        st.markdown('<div class="section-label">03 / AGENT RESEARCH</div>', unsafe_allow_html=True)
+        st.subheader("Agent 文件分析報告")
+        st.caption("使用上方選取的問答文件。Agent 可多次檢索、比較證據並指出可能的知識缺口；報告需人工核對。")
+        agent_question = st.text_input("分析問題", placeholder="例如：這些文件有哪些共同概念與差異？")
+        allow_history = st.checkbox(
+            "允許 Agent 連線 GitHub 查詢所選 README 的歷史版本",
+            help="僅查詢公開儲存庫、匯入版本以前最多三個 README 版本；不會執行模型產生的程式碼。",
+        )
+        if st.button("開始 Agent 分析", disabled=not question_documents):
+            st.session_state.pop("agent_report", None)
+            try:
+                with st.spinner("Agent 正在調查文件並產生報告，可能需要數次模型呼叫…"):
+                    report = agent.investigate(db, agent_question, question_documents, allow_history=allow_history)
+                st.session_state["agent_report"] = report
+            except (ValueError, RuntimeError) as exc:
+                st.error(f"Agent 分析失敗：{exc}")
+
+        report = st.session_state.get("agent_report")
+        if report is not None:
+            st.markdown(report.markdown)
+            st.download_button("下載 Markdown 報告", report.markdown, file_name="agent-report.md", mime="text/markdown")
+            with st.expander("檢視本次調查的證據"):
+                if not report.evidence:
+                    st.write("沒有可供分析的候選片段。")
+                for i, item in enumerate(report.evidence, 1):
+                    st.write(f"[{i}] {item.name} · {item.location}")
+                    if item.cosine is not None and item.keyword_overlap is not None:
+                        strength = "弱相關候選，需核對" if item.weak else "候選片段，需核對"
+                        st.caption(f"{strength} · 向量相似度 {item.cosine:.3f} · 關鍵字覆蓋率 {item.keyword_overlap:.2f}")
+                    st.text(item.text)

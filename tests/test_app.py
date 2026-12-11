@@ -9,9 +9,56 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 import rag
+import agent
 
 
 class AppTests(unittest.TestCase):
+    def test_select_all_documents_without_losing_manual_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "index.sqlite3"
+            connect = rag.connect
+            with closing(connect(path)) as db:
+                db.executemany(
+                    "INSERT INTO documents (name, digest, model) VALUES (?, ?, ?)",
+                    [(f"doc-{i:03}.md", str(i), rag.EMBED_MODEL) for i in range(100)],
+                )
+                db.commit()
+            report = agent.Report("# report", [], [])
+            with (
+                patch("rag.connect", side_effect=lambda: connect(path)),
+                patch("agent.investigate", return_value=report) as investigate,
+            ):
+                app = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py")).run(timeout=20)
+                app.multiselect[0].set_value(["doc-001.md", "doc-002.md"]).run(timeout=20)
+                next(box for box in app.checkbox if box.label == "搜尋所有已匯入文件").check().run(timeout=20)
+                next(field for field in app.text_input if field.label == "分析問題").set_value("test")
+                next(button for button in app.button if button.label == "開始 Agent 分析").click().run(timeout=20)
+                self.assertFalse(app.exception)
+                self.assertEqual(len(investigate.call_args.args[2]), 100)
+                next(box for box in app.checkbox if box.label == "搜尋所有已匯入文件").uncheck().run(timeout=20)
+                self.assertEqual(app.multiselect[0].value, ["doc-001.md", "doc-002.md"])
+
+    def test_agent_report_is_downloadable_and_preserves_existing_question_flow(self):
+        report = agent.Report("# 文件分析報告\n\n資料不足。", [], ["搜尋"])
+        with tempfile.TemporaryDirectory() as directory:
+            connect = rag.connect
+            with patch("rag.embed", return_value=[[1.0, 0.0]]):
+                with closing(connect(Path(directory) / "index.sqlite3")) as db:
+                    rag.index_document(db, "doc.md", "apple")
+            with (
+                patch("rag.connect", side_effect=lambda: connect(Path(directory) / "index.sqlite3")),
+                patch("agent.investigate", return_value=report) as investigate,
+            ):
+                app = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py")).run(timeout=20)
+                next(field for field in app.text_input if field.label == "分析問題").set_value("test")
+                next(button for button in app.button if button.label == "開始 Agent 分析").click().run(timeout=20)
+                self.assertFalse(app.exception)
+                self.assertFalse(app.error)
+                self.assertTrue(any("文件分析報告" in item.value for item in app.markdown))
+                self.assertEqual(investigate.call_args.args[1:], ("test", ["doc.md"]))
+                self.assertFalse(investigate.call_args.kwargs["allow_history"])
+                self.assertEqual(len(app.get("download_button")), 1)
+
     def test_multi_document_selection_and_deletion(self):
         response = {"message": {"content": json.dumps({
             "points": [{"text": "Combined answer", "citations": [1, 2]}]

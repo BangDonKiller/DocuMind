@@ -54,6 +54,31 @@ class GitHubReadmeTests(unittest.TestCase):
         response.iter_content.return_value = [json.dumps({"sha": "a" * 40}).encode()]
         self.assertEqual(github_readme._github_json("https://api.github.com/test"), {"sha": "a" * 40})
 
+    @patch("github_readme._github_json")
+    @patch("github_readme._github_response")
+    def test_history_is_pinned_to_indexed_commit_and_path(self, response, get_json):
+        current, previous = "a" * 40, "b" * 40
+        response.return_value = [{
+            "sha": previous, "commit": {"message": "Update", "author": {"date": "2025-01-01"}}
+        }]
+        get_json.return_value = {"encoding": "base64", "content": base64.b64encode(b"old readme").decode()}
+        revisions = github_readme.fetch_history(f"https://github.com/owner/repo/blob/{current}/docs/README.md")
+        self.assertEqual(response.call_args.args[1], {"path": "docs/README.md", "sha": current, "per_page": "3"})
+        self.assertEqual(get_json.call_args.args[1], {"ref": previous})
+        self.assertEqual(revisions[0]["text"], "old readme")
+        self.assertIn(f"/blob/{previous}/docs/README.md", revisions[0]["source_url"])
+
+    @patch("github_readme._github_response")
+    def test_history_rejects_untrusted_source_before_network(self, response):
+        for url in [
+            "https://github.com.evil.example/a/b/blob/" + "a" * 40 + "/README.md",
+            "https://github.com/a/b/blob/main/README.md",
+            "https://github.com/a/b/blob/" + "a" * 40 + "/%2E%2E/secret",
+        ]:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                github_readme.fetch_history(url)
+        response.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
