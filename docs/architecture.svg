@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1390" viewBox="0 0 1600 1390" role="img" aria-labelledby="title description">
+  <title id="title">DocuMind 文件問答與 Agent 架構</title>
+  <desc id="description">顯示文件匯入與索引、一般問答、Agent 多步調查與文件摘要的流程。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#71839a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif; fill: #18304a; }
+      .title { font-size: 34px; font-weight: 700; }
+      .subtitle { font-size: 17px; fill: #60728a; }
+      .section { font-size: 21px; font-weight: 700; }
+      .section-note { font-size: 15px; fill: #60728a; }
+      .card-title { font-size: 19px; font-weight: 700; }
+      .body { font-size: 15px; fill: #536981; }
+      .small { font-size: 14px; fill: #60728a; }
+      .tag { font-size: 13px; font-weight: 700; fill: #427477; }
+      .line { fill: none; stroke: #71839a; stroke-width: 2; marker-end: url(#arrow); }
+      .loop { fill: none; stroke: #b37b32; stroke-width: 2; marker-end: url(#arrow); }
+      .card { fill: #ffffff; stroke: #d7e2ec; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1390" fill="#f3f6fa"/>
+  <rect x="45" y="34" width="1510" height="1322" rx="26" fill="#ffffff" stroke="#e0e8f0"/>
+  <text class="title" x="85" y="94">DocuMind｜本機文件問答與 Agent 架構</text>
+  <text class="subtitle" x="85" y="126">以 Python 串接 Ollama、SQLite 與 Streamlit，從文件索引到可查證的回答</text>
+
+  <!-- Indexing -->
+  <rect x="75" y="158" width="1450" height="240" rx="18" fill="#f1f8f8"/>
+  <circle cx="107" cy="193" r="15" fill="#177a79"/>
+  <text x="107" y="198" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff" style="fill:#ffffff">1</text>
+  <text class="section" x="135" y="200">文件匯入與建立索引</text>
+  <text class="section-note" x="1455" y="199" text-anchor="end">匯入或更新時執行</text>
+
+  <rect class="card" x="100" y="225" width="310" height="140" rx="12"/>
+  <text class="card-title" x="120" y="256">文件來源</text>
+  <text class="body" x="120" y="284">公開 GitHub README</text>
+  <text class="body" x="120" y="308">本機 Markdown、TXT、文字型 PDF</text>
+  <text class="small" x="120" y="340">GitHub 匯入會連線 GitHub API</text>
+  <path class="line" d="M416 295 H452"/>
+
+  <rect class="card" x="458" y="225" width="310" height="140" rx="12"/>
+  <text class="card-title" x="478" y="256">擷取文字與切塊</text>
+  <text class="body" x="478" y="284">切分為有重疊的文件片段</text>
+  <text class="body" x="478" y="308">保留行號或 PDF 頁碼</text>
+  <text class="small" x="478" y="340">內容未變更時保留現有索引</text>
+  <path class="line" d="M774 295 H810"/>
+
+  <rect class="card" x="816" y="225" width="310" height="140" rx="12"/>
+  <text class="card-title" x="836" y="256">Embedding 模型</text>
+  <text class="body" x="836" y="284">Ollama 本機產生片段向量</text>
+  <text class="body" x="836" y="308">qwen3-embedding:0.6b</text>
+  <text class="small" x="836" y="340">向量用於語意相似度搜尋</text>
+  <path class="line" d="M1132 295 H1168"/>
+
+  <rect x="1174" y="225" width="325" height="140" rx="12" fill="#e2f1ef" stroke="#9bc8c2" stroke-width="1.5"/>
+  <text class="card-title" x="1194" y="256">SQLite 文件索引</text>
+  <text class="body" x="1194" y="284">片段文字、向量、位置與來源</text>
+  <text class="body" x="1194" y="308">供問答、Agent 與摘要讀取</text>
+  <text class="small" x="1194" y="340">適合少量文件，檢索時掃描片段</text>
+
+  <!-- Question answering -->
+  <rect x="75" y="420" width="1450" height="265" rx="18" fill="#f1f5fd"/>
+  <circle cx="107" cy="455" r="15" fill="#416fba"/>
+  <text x="107" y="460" text-anchor="middle" font-size="14" font-weight="700" style="fill:#ffffff">2</text>
+  <text class="section" x="135" y="462">一般文件問答</text>
+  <text class="section-note" x="1455" y="461" text-anchor="end">快速檢索並回答</text>
+
+  <rect class="card" x="100" y="490" width="218" height="130" rx="12"/>
+  <text class="card-title" x="118" y="521">使用者提問</text>
+  <text class="body" x="118" y="549">Streamlit 介面</text>
+  <text class="body" x="118" y="573">選擇一份或多份文件</text>
+  <path class="line" d="M324 555 H349"/>
+
+  <rect class="card" x="355" y="490" width="272" height="130" rx="12"/>
+  <text class="card-title" x="373" y="521">混合檢索</text>
+  <text class="body" x="373" y="549">讀取 SQLite 文件索引</text>
+  <text class="body" x="373" y="573">向量相似度 + BM25</text>
+  <text class="small" x="373" y="598">以 RRF 融合排序</text>
+  <path class="line" d="M633 555 H658"/>
+
+  <rect class="card" x="664" y="490" width="238" height="130" rx="12"/>
+  <text class="card-title" x="682" y="521">檢查相關性</text>
+  <text class="body" x="682" y="549">必要時改寫查詢再搜尋</text>
+  <text class="body" x="682" y="573">無達標片段時拒答</text>
+  <path class="line" d="M908 555 H933"/>
+
+  <rect class="card" x="939" y="490" width="253" height="130" rx="12"/>
+  <text class="card-title" x="957" y="521">本機語言模型</text>
+  <text class="body" x="957" y="549">Ollama · qwen3:8b</text>
+  <text class="body" x="957" y="573">依問題與候選片段回答</text>
+  <text class="small" x="957" y="598">也可回覆資料不足</text>
+  <path class="line" d="M1198 555 H1223"/>
+
+  <rect x="1229" y="490" width="270" height="130" rx="12" fill="#e8effc" stroke="#a9bee3" stroke-width="1.5"/>
+  <text class="card-title" x="1247" y="521">回答與引用</text>
+  <text class="body" x="1247" y="549">驗證引用編號並顯示原文</text>
+  <text class="body" x="1247" y="573">GitHub 來源可連到對應行</text>
+  <text class="small" x="1247" y="598">引用仍須人工核對</text>
+  <text class="small" x="102" y="657">拒答與引用檢查可降低無依據回答的風險，但不能保證回答正確。</text>
+
+  <!-- Agent -->
+  <rect x="75" y="707" width="1450" height="365" rx="18" fill="#fff8ef"/>
+  <circle cx="107" cy="742" r="15" fill="#bb8036"/>
+  <text x="107" y="747" text-anchor="middle" font-size="14" font-weight="700" style="fill:#ffffff">3</text>
+  <text class="section" x="135" y="749">Agent 多步文件調查</text>
+  <text class="section-note" x="1455" y="748" text-anchor="end">Agent 是程式流程，不是另一個獨立模型</text>
+
+  <rect class="card" x="100" y="785" width="260" height="154" rx="12"/>
+  <text class="card-title" x="118" y="816">問題與初步檢索</text>
+  <text class="body" x="118" y="845">使用者選擇文件並提問</text>
+  <text class="body" x="118" y="869">程式先以混合檢索取得</text>
+  <text class="body" x="118" y="893">候選片段與相關性資訊</text>
+  <path class="line" d="M366 862 H402"/>
+
+  <rect class="card" x="408" y="785" width="300" height="154" rx="12"/>
+  <text class="card-title" x="426" y="816">模型決定下一步</text>
+  <text class="body" x="426" y="845">qwen3:8b 查看問題與證據</text>
+  <text class="body" x="426" y="869">以 JSON 選擇搜尋、歷史或結束</text>
+  <text class="small" x="426" y="905">行動受程式設定的選項限制</text>
+  <path class="line" d="M714 862 H750"/>
+
+  <rect class="card" x="756" y="785" width="320" height="154" rx="12"/>
+  <text class="card-title" x="774" y="816">Python 驗證並執行</text>
+  <text class="body" x="774" y="845">搜尋 SQLite 文件索引</text>
+  <text class="body" x="774" y="869">授權後可查 GitHub README 歷史</text>
+  <text class="small" x="774" y="905">檢查動作、參數與文件範圍</text>
+  <path class="line" d="M1082 862 H1118"/>
+
+  <rect x="1124" y="785" width="375" height="154" rx="12" fill="#fff0db" stroke="#e3c399" stroke-width="1.5"/>
+  <text class="card-title" x="1142" y="816">彙整報告與檢查引用</text>
+  <text class="body" x="1142" y="845">qwen3:8b 整理事實、推論與缺口</text>
+  <text class="body" x="1142" y="869">程式檢查引用及跨文件來源</text>
+  <text class="small" x="1142" y="905">顯示證據與調查紀錄，可下載 Markdown</text>
+
+  <path class="loop" d="M916 948 V986 H558 V948"/>
+  <text class="small" x="737" y="1011" text-anchor="middle">搜尋結果加入證據後回到模型；最多 4 個動作、16 筆證據</text>
+  <text class="small" x="102" y="1043">模型可選擇結束；達到動作上限也會進入報告階段。報告與引用仍須人工核對。</text>
+
+  <!-- Summary and boundary -->
+  <rect x="75" y="1094" width="1450" height="118" rx="18" fill="#f5f3fa"/>
+  <circle cx="107" cy="1129" r="15" fill="#7864a7"/>
+  <text x="107" y="1134" text-anchor="middle" font-size="14" font-weight="700" style="fill:#ffffff">4</text>
+  <text class="section" x="135" y="1136">單份文件摘要</text>
+  <text class="body" x="135" y="1173">SQLite 文件片段</text>
+  <path class="line" d="M280 1168 H340"/>
+  <text class="body" x="355" y="1173">分批交給 qwen3:8b 摘要，必要時逐層彙整</text>
+  <path class="line" d="M720 1168 H780"/>
+  <text class="body" x="795" y="1173">輸出摘要並保留原始行號或頁碼引用</text>
+
+  <line x1="85" y1="1242" x2="1515" y2="1242" stroke="#e1e8ef"/>
+  <text class="tag" x="100" y="1277">運行邊界</text>
+  <text class="body" x="190" y="1277">模型推論與向量產生使用本機 Ollama；GitHub 匯入及經授權的歷史查詢會連線 GitHub。</text>
+  <text class="small" x="100" y="1312">限制：不支援掃描 PDF 的 OCR；全選文件不代表模型完整閱讀每份文件；相關性和引用不等於事實正確。</text>
+</svg>

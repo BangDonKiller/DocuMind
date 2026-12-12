@@ -12,6 +12,10 @@
 - **Agent 分析**：多步搜尋、比較文件、提出推論與可能的知識缺口，並下載 Markdown 報告。跨文件引用不足時會重試；仍無法修正的結論會被排除或標示為無法確認。
 - **版本探索**：可授權 Agent 查詢公開 GitHub README 的歷史版本。
 
+## 系統架構
+
+![文件索引、RAG 問答與 Agent 調查流程](docs/architecture.svg)
+
 ## 安裝與啟動
 
 需要 Python 3.10+、[Ollama](https://ollama.com/) 和足夠的記憶體與磁碟空間。以下為 Windows PowerShell 指令：
